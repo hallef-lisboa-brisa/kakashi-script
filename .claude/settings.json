@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @brisanet/harness skills-update --if-stale 12",
+            "async": true,
+            "timeout": 120,
+            "statusMessage": "Sincronizando skills do ADLC…"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y \"@brisanet/harness@>=0.7.0\" stage --hook",
+            "timeout": 20,
+            "statusMessage": "Conferindo a etapa do fluxo…"
+          }
+        ]
+      }
+    ]
+  }
+}
