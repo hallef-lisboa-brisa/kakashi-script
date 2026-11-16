@@ -1,6 +1,8 @@
 import {
   chmodSync,
+  symlinkSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -95,11 +97,12 @@ describe('ArquivoSnapshotRepository', () => {
       const repo = criar();
       await repo.registrar(1, { departamentoId: 1, setoresIds: [], gruposIds: [] });
       const antes = readFileSync(arquivo(), 'utf8');
-      chmodSync(join(saida, 'snapshots'), 0o555);
+      // o repositório reaplica 0o700 no diretório, então a falha vem de um .tmp que é diretório
+      mkdirSync(`${arquivo()}.tmp`);
       await expect(
         repo.registrar(2, { departamentoId: 2, setoresIds: [], gruposIds: [] }),
       ).rejects.toThrow();
-      chmodSync(join(saida, 'snapshots'), 0o755);
+      rmSync(`${arquivo()}.tmp`, { recursive: true });
       expect(readFileSync(arquivo(), 'utf8')).toBe(antes);
       await repo.registrar(3, { departamentoId: 3, setoresIds: [], gruposIds: [] });
       expect(Object.keys(ler())).toEqual(['1', '3']);
@@ -128,10 +131,37 @@ describe('ArquivoSnapshotRepository', () => {
     expect(Object.keys(ler())).toEqual(['1', '3']);
   });
 
+  it('recusa symlink no diretório de snapshots', async () => {
+    const alvo = mkdtempSync(join(tmpdir(), 'kakashi-alvo-'));
+    symlinkSync(alvo, join(saida, 'snapshots'));
+    await expect(
+      criar().registrar(1, { departamentoId: 1, setoresIds: [2], gruposIds: [3] }),
+    ).rejects.toThrow(/symlink/);
+    expect(readdirSync(alvo)).toHaveLength(0);
+    rmSync(alvo, { recursive: true, force: true });
+  });
+
   it('falha ao criar diretório (caminho é um arquivo) relança', async () => {
     writeFileSync(join(saida, 'snapshots'), 'x');
     await expect(
       criar().registrar(1, { departamentoId: 1, setoresIds: [], gruposIds: [] }),
     ).rejects.toThrow();
+  });
+
+  semModo('diretório pré-existente com 0o755 passa a 0o700 após registrar', async () => {
+    mkdirSync(join(saida, 'snapshots'), { mode: 0o755 });
+    chmodSync(join(saida, 'snapshots'), 0o755);
+    await criar().registrar(1, { departamentoId: 1, setoresIds: [], gruposIds: [] });
+    expect(statSync(join(saida, 'snapshots')).mode & 0o777).toBe(0o700);
+  });
+
+  it('caminho(): null antes de gravar, nome efetivo depois (inclusive sufixo -2)', async () => {
+    const primeira = criar();
+    expect(primeira.caminho()).toBeNull();
+    await primeira.registrar(1, { departamentoId: 1, setoresIds: [], gruposIds: [] });
+    expect(primeira.caminho()).toBe(arquivo());
+    const segunda = criar();
+    await segunda.registrar(2, { departamentoId: 1, setoresIds: [], gruposIds: [] });
+    expect(segunda.caminho()).toBe(arquivo(`snapshot-${TS}-2.json`));
   });
 });

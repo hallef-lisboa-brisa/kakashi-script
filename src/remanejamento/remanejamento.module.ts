@@ -16,6 +16,6 @@ import { RemanejarFuncionarioUseCase } from './use-cases/remanejar-funcionario.u
     { provide: SnapshotRepository, useClass: ArquivoSnapshotRepository },
     RemanejarFuncionarioUseCase,
   ],
-  exports: [RemanejarFuncionarioUseCase],
+  exports: [RemanejarFuncionarioUseCase, SnapshotRepository],
 })
 export class RemanejamentoModule {}

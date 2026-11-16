@@ -23,17 +23,35 @@ export async function bootstrap(): Promise<number> {
   try {
     const { NestFactory } = await import('@nestjs/core');
     const { RemanejamentoWorkerModule } = await import('./remanejamento-worker.module');
+    const { ExecutarLoteUseCase } = await import('../../lote/use-cases/executar-lote.use-case');
     const app = await NestFactory.createApplicationContext(RemanejamentoWorkerModule, {
       logger: ['log', 'warn', 'error'],
     });
+    let exitLote: number;
     try {
       logger.log(
-        `configuração válida: ${env.USER_IDS.length} funcionário(s), destino depto ${env.COD_DEPARTAMENTO} / setor ${env.COD_SETOR} / grupo ${env.COD_GRUPO}`,
+        `iniciando lote: ${env.USER_IDS.length} funcionário(s), destino depto ${env.COD_DEPARTAMENTO} / setor ${env.COD_SETOR} / grupo ${env.COD_GRUPO}`,
       );
-    } finally {
-      await app.close();
+      const resultado = await app.get(ExecutarLoteUseCase).executar(env.USER_IDS, {
+        departamentoId: env.COD_DEPARTAMENTO,
+        setorId: env.COD_SETOR,
+        grupoId: env.COD_GRUPO,
+      });
+      exitLote = resultado.exitCode;
+    } catch (erro) {
+      await app.close().catch(() => undefined);
+      throw erro;
     }
-    return 0;
+    try {
+      await app.close();
+    } catch (erro) {
+      // o lote JÁ executou: não mascarar com exit 1; 0 vira 2 para o operador conferir o relatório
+      logger.error(
+        `falha ao encerrar o contexto após o lote (o lote já foi executado; confira o relatório): ${erro instanceof Error ? erro.name : 'erro'}`,
+      );
+      return 2;
+    }
+    return exitLote;
   } catch (erro) {
     logger.error(`Falha ao executar o worker: ${erro instanceof Error ? erro.name : 'erro'}`);
     return 1;

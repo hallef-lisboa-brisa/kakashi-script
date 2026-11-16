@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { existsSync } from 'node:fs';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SnapshotRepository } from '../contracts/snapshot.repository';
 import { Lotacao } from '../entities/lotacao.entity';
+import { escreverArquivoSeguro } from '../../shared/arquivo/escrita-segura';
 import { ContextoExecucao, EXECUCAO } from '../../shared/execucao/execucao';
 
 interface EntradaSnapshot {
@@ -20,11 +20,18 @@ interface EntradaSnapshot {
 export class ArquivoSnapshotRepository implements SnapshotRepository {
   private readonly dados: Record<string, EntradaSnapshot> = {};
   private readonly arquivo: string;
+  private readonly raiz: string;
   private readonly diretorio: string;
+  private gravado = false;
 
   constructor(@Inject(EXECUCAO) contexto: ContextoExecucao) {
+    this.raiz = contexto.diretorioSaida;
     this.diretorio = join(contexto.diretorioSaida, 'snapshots');
     this.arquivo = nomeLivre(this.diretorio, contexto.timestamp);
+  }
+
+  caminho(): string | null {
+    return this.gravado ? this.arquivo : null;
   }
 
   async registrar(userId: number, lotacao: Lotacao): Promise<void> {
@@ -36,16 +43,15 @@ export class ArquivoSnapshotRepository implements SnapshotRepository {
       setores_ids: [...lotacao.setoresIds],
       grupos_ids: [...lotacao.gruposIds],
     };
-    const temporario = `${this.arquivo}.tmp`;
     try {
-      await mkdir(this.diretorio, { recursive: true, mode: 0o700 });
-      await writeFile(temporario, JSON.stringify(this.dados, null, 2) + '\n', {
-        encoding: 'utf8',
-        mode: 0o600,
-      });
-      await rename(temporario, this.arquivo);
+      await escreverArquivoSeguro(
+        this.raiz,
+        this.diretorio,
+        this.arquivo,
+        JSON.stringify(this.dados, null, 2) + '\n',
+      );
+      this.gravado = true;
     } catch (erro) {
-      await rm(temporario, { force: true }).catch(() => undefined);
       if (existia) this.dados[chave] = anterior;
       else delete this.dados[chave];
       throw erro;

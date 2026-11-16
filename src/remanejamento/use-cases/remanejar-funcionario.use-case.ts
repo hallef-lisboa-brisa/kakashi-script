@@ -7,7 +7,7 @@ import { PassoPlanejado } from '../entities/passo-planejado.entity';
 import { PassoRemanejamento } from '../entities/passo-remanejamento.enum';
 import { ResultadoFuncionario } from '../entities/resultado-funcionario.entity';
 import { ErroGerencia } from '../errors/erro-gerencia.error';
-import { LIMITE_MENSAGEM } from '../repositories/sanitizar-erro';
+import { LIMITE_MENSAGEM } from '../entities/limites';
 import { PlanejarRemanejamentoDomainService } from '../services/planejar-remanejamento.domain-service';
 
 @Injectable()

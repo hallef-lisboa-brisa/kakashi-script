@@ -1,4 +1,4 @@
-export const LIMITE_MENSAGEM = 500;
+import { LIMITE_MENSAGEM } from '../entities/limites';
 
 /** Formas em que um segredo pode aparecer: literal, escapada em JSON e codificada em URL. */
 function variantes(segredo: string): string[] {
