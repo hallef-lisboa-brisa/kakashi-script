@@ -21,6 +21,8 @@ cp .env.example .env
 
 Edite o `.env` com os valores reais. As variáveis estão descritas no `.env.example`. `TOKEN_ACESSO` e `X_AUTH_BRISANET` são segredos: o `.env` é ignorado pelo git e os valores nunca aparecem em log ou mensagem de erro.
 
+Os snapshots de lotação ficam em `output/snapshots/` (diretório 0700, arquivos 0600) e não são apagados automaticamente: contêm dados de funcionários, então limpe-os conforme a política de retenção.
+
 ## Execução
 
 ```bash

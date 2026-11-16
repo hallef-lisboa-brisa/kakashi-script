@@ -14,11 +14,12 @@ const CHAVES = [
 ];
 
 // O ConfigModule.forRoot valida ao importar o módulo; por isso o import é tardio, após definir o env.
-function carregarModulo(): typeof import('./app-config.module') {
-  let modulo!: typeof import('./app-config.module');
+function carregarModulo(): typeof import('./app-config.module') & typeof import('./env.token') {
+  let modulo!: typeof import('./app-config.module') & typeof import('./env.token');
   jest.isolateModules(() => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    modulo = require('./app-config.module');
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    modulo = { ...require('./app-config.module'), ...require('./env.token') };
+    /* eslint-enable @typescript-eslint/no-require-imports */
   });
   return modulo;
 }

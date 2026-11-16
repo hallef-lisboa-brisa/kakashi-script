@@ -3,7 +3,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ENV } from './env.token';
 import { Env, envSchema, validarEnv } from './env.schema';
 
-export { ENV };
 @Global()
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true, validate: validarEnv })],
